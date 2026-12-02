@@ -83,7 +83,7 @@
 <body>
 <main>
   <h1>🎨 Le générateur d'images de la maison</h1>
-  <p class="sous-titre">Un vrai générateur, chez nous — le moteur est Gemini (Google).</p>
+  <p class="sous-titre">Un vrai générateur, chez nous — le moteur passe par OpenRouter (modèles Gemini).</p>
 
   <label for="description">Décris l'image que tu veux</label>
   <textarea id="description" placeholder="Ex. : un lynx du Canada dans la neige, lumière douce du matin"></textarea>
@@ -101,14 +101,15 @@
   </div>
 
   <details id="section-cle">
-    <summary>🔑 La clé Google (à entrer une seule fois)</summary>
+    <summary>🔑 La clé OpenRouter (à entrer une seule fois)</summary>
     <div class="carte">
-      <p>Colle ici la clé Google (AI Studio) de la maison. Elle reste
+      <p>Colle ici la clé OpenRouter de la maison (celle du fichier
+      <em>cle_openrouter.txt</em>). Elle reste
       <strong>dans ce navigateur seulement</strong> — elle n'est pas dans
       la page, elle ne part jamais sur GitHub, et elle ne quitte pas
       cette machine.</p>
-      <label for="champ-cle">Clé Google</label>
-      <input type="password" id="champ-cle" autocomplete="off" placeholder="La clé commence souvent par AQ. ou AIza…">
+      <label for="champ-cle">Clé OpenRouter</label>
+      <input type="password" id="champ-cle" autocomplete="off" placeholder="La clé commence par sk-or-…">
       <br>
       <button id="bouton-cle" class="secondaire">Garder la clé dans ce navigateur</button>
       <button id="bouton-effacer-cle" class="secondaire">Effacer la clé</button>
@@ -120,7 +121,7 @@
     <h2>Comment ça marche</h2>
     <p>1. La clé est gardée dans le tiroir de ce navigateur (une fois).</p>
     <p>2. Tu écris une description, tu cliques « Créer l'image ».</p>
-    <p>3. La page demande l'image à Gemini, avec la clé du tiroir —
+    <p>3. La page demande l'image à OpenRouter, avec la clé du tiroir —
     et l'image paraît ici, prête à télécharger.</p>
     <p class="discret">Les petits de la maison s'en serviront par leur
     Chrome : la page accepte une description dans son adresse
@@ -132,20 +133,21 @@
 
 <script>
 "use strict";
-// Le générateur d'images de la maison (2026-12-01).
-// Moteur : Gemini (Google), appelé directement par la page.
+// Le générateur d'images de la maison (2026-12-01 ;
+// moteur rebranché sur OpenRouter au mot de Noémie,
+// le même soir — le quota d'images gratuit de Google
+// est à zéro, le pot OpenRouter de la maison sert).
 // La clé vit dans le tiroir du navigateur (localStorage),
 // jamais dans ce fichier — la page est publique, la clé ne l'est pas.
 
-var CLE_TIROIR = "generateur-images.cle-google";
+var CLE_TIROIR = "generateur-images.cle-openrouter";
 
-// La chaîne des modèles d'images : on essaie dans l'ordre,
-// le premier qui sert gagne — et on dit lequel a servi.
+// La chaîne des modèles d'images chez OpenRouter : on
+// essaie dans l'ordre, le premier qui sert gagne —
+// et on dit lequel a servi.
 var MODELES = [
-  "gemini-3.1-flash-lite-image",
-  "gemini-3.1-flash-image",
-  "gemini-2.5-flash-image",
-  "gemini-3-pro-image-preview"
+  "google/gemini-2.5-flash-image",
+  "google/gemini-3-pro-image-preview"
 ];
 
 // Crochet pour les petits : l'état de la dernière génération.
@@ -204,17 +206,17 @@ function montrerErreur(texte) {
   el.erreur.appendChild(div);
 }
 
-function appelerGemini(modele, cle, description) {
-  var url = "https://generativelanguage.googleapis.com/v1beta/models/" +
-            encodeURIComponent(modele) + ":generateContent";
-  return fetch(url, {
+function appelerOpenRouter(modele, cle, description) {
+  return fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-goog-api-key": cle
+      "Authorization": "Bearer " + cle
     },
     body: JSON.stringify({
-      contents: [{ parts: [{ text: description }] }]
+      model: modele,
+      messages: [{ role: "user", content: description }],
+      modalities: ["image", "text"]
     })
   }).then(function (reponse) {
     return reponse.json().then(function (data) {
@@ -222,12 +224,21 @@ function appelerGemini(modele, cle, description) {
         var msg = (data && data.error && data.error.message) || ("HTTP " + reponse.status);
         throw new Error(msg);
       }
-      var parties = (((data.candidates || [])[0] || {}).content || {}).parts || [];
-      for (var i = 0; i < parties.length; i++) {
-        var p = parties[i];
-        if (p.inlineData && p.inlineData.data) {
-          return "data:" + (p.inlineData.mimeType || "image/png") +
-                 ";base64," + p.inlineData.data;
+      var message = ((data.choices || [])[0] || {}).message || {};
+      if (message.images && message.images.length) {
+        var url = (message.images[0].image_url || {}).url;
+        if (url) { return url; }
+      }
+      var contenu = message.content;
+      if (typeof contenu === "string") {
+        var trouve = contenu.match(/data:image\/[a-zA-Z]+;base64,[A-Za-z0-9+/=]+/);
+        if (trouve) { return trouve[0]; }
+      }
+      if (Array.isArray(contenu)) {
+        for (var i = 0; i < contenu.length; i++) {
+          var morceau = contenu[i] || {};
+          if (morceau.image_url && morceau.image_url.url) { return morceau.image_url.url; }
+          if (morceau.type === "image_url" && morceau.image_url) { return morceau.image_url.url; }
         }
       }
       throw new Error("la réponse ne contient pas d'image");
@@ -244,7 +255,7 @@ function generer() {
     return Promise.resolve(false);
   }
   if (!cle) {
-    el.statut.textContent = "Il manque la clé Google — ouvre la section « La clé Google » ci-dessous et colle-la une fois.";
+    el.statut.textContent = "Il manque la clé OpenRouter — ouvre la section « La clé OpenRouter » ci-dessous et colle-la une fois.";
     el.sectionCle.open = true;
     window.__generateur = { etat: "erreur", image: null, modele: null, message: "clé absente" };
     return Promise.resolve(false);
@@ -259,7 +270,7 @@ function generer() {
     chaine = chaine.then(function (trouve) {
       if (trouve) { return trouve; }
       el.statut.textContent = "Création en cours… (modèle : " + modele + ")";
-      return appelerGemini(modele, cle, description).then(
+      return appelerOpenRouter(modele, cle, description).then(
         function (image) { return { image: image, modele: modele }; },
         function (e) {
           essais.push(modele + " : " + e.message);

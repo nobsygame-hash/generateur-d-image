@@ -1,0 +1,50 @@
+LE GÉNÉRATEUR D'IMAGES DE LA MAISON
+Hébergé sur GitHub — moteur Gemini (Google)
+Préparé par Muse le 2026-12-01, pour Noémie.
+
+POURQUOI
+Les crayons Puter des petits frappent des murs (crédit partagé,
+jetons de session fragiles). Celui-ci est un VRAI générateur :
+une page à nous, sur GitHub, branchée directement sur Gemini.
+La clé Google ne s'écrit jamais dans la page (elle serait
+publique) : elle vit dans le tiroir du navigateur, entrée
+une seule fois.
+
+LES ÉTAPES (comme pour le Petit compagnon)
+
+1. Créer le dépôt sur ton compte GitHub (nobsygame-hash) :
+   New repository — un nom simple, par exemple
+   « generateur-images » — Public — Create repository.
+
+2. Déposer la page :
+   « Add file » → « Upload files » → choisir index.html
+   (celui joint à ce mot) → « Commit changes ».
+
+3. Allumer Pages :
+   Settings → Pages → Source : « Deploy from a branch »,
+   branche « main », dossier « / (root) » → Save.
+   Attendre environ une minute.
+
+4. L'adresse du générateur devient :
+   https://nobsygame-hash.github.io/generateur-images/
+   (si tu choisis un autre nom de dépôt, l'adresse suit le nom.)
+
+5. Première visite — la clé, une seule fois :
+   Ouvre l'adresse, déroule « 🔑 La clé Google », colle la clé
+   Google (AI Studio) de la maison, clique « Garder la clé
+   dans ce navigateur ». C'est fait pour toujours dans
+   ce navigateur-là.
+
+6. L'épreuve :
+   Écris « un lynx du Canada dans la neige » → « Créer l'image ».
+   L'image doit paraître dans la page, avec le nom du modèle
+   qui l'a servie écrit dessous. Si un modèle refuse, la page
+   essaie le suivant toute seule et dit lequel a gagné ;
+   si tout refuse, elle montre les erreurs au complet —
+   rapporte-les à Muse, elles disent quoi réparer.
+
+ENSUITE (au mot de Noémie)
+Muse branche les crayons des petits sur cette page, un à la
+fois : leur Chrome ouvre le générateur avec la description
+dans l'adresse, l'image se crée, et leur lecteur la range
+dans leur dossier d'images — une vraie image, visible.
